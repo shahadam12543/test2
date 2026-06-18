@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Permainan Isyarat Tangan: Unsur Seni Visual</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Quicksand:wght@300..700&display=swap');
+        
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #a5b4fc 0%, #fbcfe8 100%);
+            min-height: 100vh;
+            transition: background 0.3s ease, filter 0.3s ease;
+        }
+        
+        h1, h2, h3, .font-title {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            border: 4px solid #ffffff;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.06);
+        }
+
+        /* High Contrast Mode classes */
+        body.high-contrast {
+            background: #000000 !important;
+        }
+        body.high-contrast .glass-panel {
+            background: #111111 !important;
+            border-color: #ffffff !important;
+            color: #ffffff !important;
+        }
+        body.high-contrast text, 
+        body.high-contrast p, 
+        body.high-contrast h1, 
+        body.high-contrast h2, 
+        body.high-contrast h3, 
+        body.high-contrast span {
+            color: #ffffff !important;
+        }
+        body.high-contrast .choice-btn {
+            background: #222222 !important;
+            border-color: #ffffff !important;
+        }
+
+        /* Timer and Progress Ring animations */
+        .timer-svg circle {
+            transition: stroke-dashoffset 0.1s linear;
+        }
+        
+        .correct-flash {
+            animation: flashGreen 0.6s ease-out;
+        }
+        
+        .wrong-flash {
+            animation: flashRed 0.6s ease-out;
+        }
+
+        @keyframes flashGreen {
+            0% { box-shadow: 0 0 0 0px rgba(16, 185, 129, 0.7); }
+            100% { box-shadow: 0 0 0 30px rgba(16, 185, 129, 0); }
+        }
+
+        @keyframes flashRed {
+            0% { box-shadow: 0 0 0 0px rgba(239, 68, 68, 0.7); }
+            100% { box-shadow: 0 0 0 30px rgba(239, 68, 68, 0); }
+        }
+    </style>
+</head>
+<body class="p-3 md:p-6 flex items-center justify-center">
+
+    <div class="absolute top-4 right-4 z-50 flex gap-2">
+        <button id="btn-contrast" class="bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-md cursor-pointer hover:bg-slate-700">🌓 Kontras Tinggi</button>
+        <button id="btn-text-size" class="bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-md cursor-pointer hover:bg-slate-700">🔍 Saiz Teks</button>
+    </div>
+
+    <div id="main-card" class="w-full max-w-6xl glass-panel rounded-3xl p-4 md:p-8 relative min-h-[90vh] flex flex-col justify-between transition-all duration-300">
+        
+        <div id="screen-start" class="flex flex-col items-center justify-center my-auto space-y-6 text-center">
+            <div class="space-y-2">
+                <span class="bg-indigo-600 text-white text-xs font-bold px-4 py-1.5 rounded-full uppercase tracking-widest shadow-md">Kecerdasan Buatan Kamera</span>
+                <h1 id="title-main" class="text-3xl md:text-5xl lg:text-6xl text-indigo-950 font-extrabold tracking-tight">Permainan Isyarat Tangan:<br><span class="text-pink-600">Unsur Seni Visual</span></h1>
+                <p id="subtitle-main" class="text-gray-600 text-base md:text-xl font-medium max-w-2xl mx-auto">Belajar Unsur Seni Visual Menggunakan AI dan Kamera</p>
+            </div>
+
+            <div class="bg-white/90 border-2 border-indigo-100 rounded-2xl p-4 w-full max-w-xl shadow-sm">
+                <h3 class="text-indigo-950 font-bold text-sm mb-3 uppercase tracking-wider">✌️ Panduan Isyarat Jawapan Permanen:</h3>
+                <div class="grid grid-cols-4 gap-2 text-center">
+                    <div class="bg-indigo-50 p-2.5 rounded-xl border border-indigo-100">
+                        <span class="text-2xl block">☝️</span>
+                        <span class="text-xs font-bold text-indigo-900 block mt-1">1 Jari = A</span>
+                    </div>
+                    <div class="bg-indigo-50 p-2.5 rounded-xl border border-indigo-100">
+                        <span class="text-2xl block">✌️</span>
+                        <span class="text-xs font-bold text-indigo-900 block mt-1">2 Jari = B</span>
+                    </div>
+                    <div class="bg-indigo-50 p-2.5 rounded-xl border border-indigo-100">
+                        <span class="text-2xl block">🖐️ <span class="text-xs font-bold">3</span></span>
+                        <span class="text-xs font-bold text-indigo-900 block mt-1">3 Jari = C</span>
+                    </div>
+                    <div class="bg-indigo-50 p-2.5 rounded-xl border border-indigo-100">
+                        <span class="text-2xl block">🖐️ <span class="text-xs font-bold">4</span></span>
+                        <span class="text-xs font-bold text-indigo-900 block mt-1">4 Jari = D</span>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-500 font-semibold mt-3">"Tunjukkan 1 hingga 4 jari untuk menjawab. Ibu jari akan diabaikan oleh sistem AI."</p>
+            </div>
+
+            <div class="w-full max-w-md space-y-4">
+                <div class="bg-white/60 p-4 rounded-xl text-left border border-white/40 text-xs md:text-sm text-gray-700 space-y-1">
+                    <p class="font-bold text-indigo-950">📋 Peraturan Ringkas:</p>
+                    <p>• 15 saat diberikan bagi menamatkan setiap soalan.</p>
+                    <p>• Kekalkan kedudukan isyarat jari anda secara stabil selama 2 saat untuk mengunci jawapan.</p>
+                    <p>• Akses papan kekunci (A, B, C, D) aktif sebagai sandaran aksesibiliti.</p>
+                </div>
+
+                <div class="text-left">
+                    <label for="select-level-start" class="block text-xs font-bold text-indigo-950 mb-1 uppercase">Pilih Tahap Permulaan Soalan:</label>
+                    <select id="select-level-start" class="w-full bg-white border-2 border-indigo-200 rounded-xl px-3 py-2 font-bold text-indigo-900 text-sm focus:outline-none focus:border-indigo-600 transition shadow-sm">
+                        <option value="0">Tahap Permulaan (Beginner) - Soalan 1-15</option>
+                        <option value="15">Tahap Pertengahan (Intermediate) - Soalan 16-35</option>
+                        <option value="35">Tahap Lanjutan (Advanced) - Soalan 36-50</option>
+                    </select>
+                </div>
+            </div>
+
+            <button id="btn-game-start" class="bg-gradient-to-r from-indigo-600 to-pink-600 hover:from-indigo-700 hover:to-pink-700 text-white font-title text-xl md:text-2xl px-12 py-3.5 rounded-2xl shadow-xl transform hover:scale-105 active:scale-95 transition cursor-pointer">Sedia, Mula Bermain! 🚀</button>
+        </div>
+
+
+        <div id="screen-game" class="w-full flex flex-col lg:flex-row gap-6 hidden flex-1">
+            
+            <div class="w-full lg:w-5/12 flex flex-col space-y-4">
+                
+                <div class="relative bg-slate-900 rounded-2xl overflow-hidden aspect-video lg:aspect-square w-full shadow-inner border-4 border-white flex items-center justify-center">
+                    <video id="webcam-el" autoplay playsinline muted class="hidden"></video>
+                    <canvas id="camera-canvas" class="w-full h-full object-cover transform -scale-x-100"></canvas>
+                    
+                    <div id="camera-fallback-msg" class="absolute inset-0 bg-slate-900/90 flex flex-col items-center justify-center text-white p-6 text-center space-y-3 hidden">
+                        <span class="text-4xl">📷</span>
+                        <p class="font-bold text-sm">Kamera Web Tidak Aktif / Akses Dinafikan</p>
+                        <p class="text-xs text-slate-400">Gunakan papan kekunci komputer anda (Kekunci A, B, C, D) untuk memilih pilihan jawapan.</p>
+                    </div>
+
+                    <div id="lock-countdown-overlay" class="absolute bottom-4 left-4 bg-slate-950/80 backdrop-blur-md text-white px-4 py-2.5 rounded-xl flex items-center gap-3 border border-white/10 hidden">
+                        <div class="relative w-9 h-9 flex items-center justify-center">
+                            <svg class="w-full h-full transform -rotate-90">
+                                <circle cx="18" cy="18" r="16" stroke="rgba(255,255,255,0.2)" stroke-width="3.5" fill="transparent"/>
+                                <circle id="lock-progress-ring" cx="18" cy="18" r="16" stroke="#ec4899" stroke-width="3.5" fill="transparent" stroke-dasharray="100.53" stroke-dashoffset="100.53"/>
+                            </svg>
+                            <span id="lock-current-choice" class="absolute font-bold text-sm text-pink-400">A</span>
+                        </div>
+                        <div class="text-left">
+                            <span class="text-[10px] text-slate-400 block font-bold uppercase">Mengesahkan Isyarat</span>
+                            <span class="text-xs font-bold">Kunci dalam <span id="lock-timer-text">2.0</span>s</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-indigo-950 text-white p-4 rounded-2xl grid grid-cols-2 gap-2 shadow-md">
+                    <div class="border-r border-indigo-800/60 pr-2">
+                        <span class="text-[10px] text-indigo-300 block font-bold uppercase tracking-wider">Isyarat Jari AI</span>
+                        <div id="ui-gesture-detected" class="text-base md:text-lg font-black text-yellow-400 font-title truncate">MENCARI TANGAN...</div>
+                    </div>
+                    <div class="pl-2">
+                        <span class="text-[10px] text-indigo-300 block font-bold uppercase tracking-wider">Tahap Keyakinan AI</span>
+                        <div id="ui-gesture-confidence" class="text-base md:text-lg font-black text-emerald-400 font-title">0%</div>
+                    </div>
+                </div>
+
+                <div class="bg-white/80 border border-indigo-100 p-3 rounded-xl text-center text-xs text-slate-700 font-bold">
+                    ☝️=A | ✌️=B | 🖐️3=C | 🖐️4=D
+                </div>
+            </div>
+
+            <div class="w-full lg:w-7/12 flex flex-col justify-between space-y-4">
+                
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="bg-white p-2.5 rounded-xl border border-indigo-100 shadow-sm text-center">
+                        <span class="text-[10px] text-gray-400 font-bold block uppercase">Tahap Semasa</span>
+                        <span id="stat-level" class="text-sm md:text-base font-black text-indigo-950 font-title">Beginner</span>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-xl border border-indigo-100 shadow-sm text-center">
+                        <span class="text-[10px] text-gray-400 font-bold block uppercase">Jumlah Markah</span>
+                        <span id="stat-score" class="text-sm md:text-base font-black text-indigo-600 font-title">0</span>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-xl border border-indigo-100 shadow-sm text-center">
+                        <span class="text-[10px] text-gray-400 font-bold block uppercase">Ketepatan %</span>
+                        <span id="stat-accuracy" class="text-sm md:text-base font-black text-emerald-600 font-title">100%</span>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-xl border border-indigo-100 shadow-sm text-center relative overflow-hidden">
+                        <span class="text-[10px] text-gray-400 font-bold block uppercase">Rantaian Semasa</span>
+                        <span id="stat-streak" class="text-sm md:text-base font-black text-pink-600 font-title">🔥 x0</span>
+                    </div>
+                </div>
+
+                <div class="space-y-1">
+                    <div class="flex justify-between items-center text-xs font-bold text-indigo-950">
+                        <span id="ui-question-idx">Soalan 1/50</span>
+                        <span id="ui-question-cat" class="text-pink-600 uppercase">Kategori: -</span>
+                    </div>
+                    <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden shadow-inner">
+                        <div id="ui-progress-bar" class="bg-gradient-to-r from-indigo-500 to-pink-500 h-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-indigo-100 shadow-sm flex flex-col md:flex-row items-center gap-4 relative">
+                    
+                    <div class="relative w-16 h-16 shrink-0">
+                        <svg class="w-full h-full transform -rotate-90 timer-svg">
+                            <circle cx="32" cy="32" r="28" stroke="#f1f5f9" stroke-width="4" fill="transparent"/>
+                            <circle id="ui-timer-ring" cx="32" cy="32" r="28" stroke="#ef4868" stroke-width="4" fill="transparent" stroke-dasharray="175.93" stroke-dashoffset="0"/>
+                        </svg>
+                        <span id="ui-timer-text" class="absolute inset-0 flex items-center justify-center font-title font-bold text-lg text-slate-800">15</span>
+                    </div>
+
+                    <div class="flex-1 text-center md:text-left">
+                        <h2 id="ui-question-text" class="text-base md:text-lg text-slate-800 font-bold leading-relaxed">Sila tunggu, memuatkan struktur bank soalan seni visual...</h2>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button id="choice-btn-0" class="choice-btn group bg-white hover:bg-indigo-50 border-2 border-indigo-100 p-3.5 rounded-xl text-left font-semibold transition flex items-center space-x-3 shadow-sm cursor-pointer w-full text-sm md:text-base">
+                        <span class="w-7 h-7 flex items-center justify-center bg-indigo-100 group-hover:bg-indigo-600 group-hover:text-white rounded-lg font-title font-bold text-indigo-900 transition shrink-0">A</span>
+                        <span class="choice-label text-slate-700">Pilihan A</span>
+                    </button>
+                    <button id="choice-btn-1" class="choice-btn group bg-white hover:bg-indigo-50 border-2 border-indigo-100 p-3.5 rounded-xl text-left font-semibold transition flex items-center space-x-3 shadow-sm cursor-pointer w-full text-sm md:text-base">
+                        <span class="w-7 h-7 flex items-center justify-center bg-indigo-100 group-hover:bg-indigo-600 group-hover:text-white rounded-lg font-title font-bold text-indigo-900 transition shrink-0">B</span>
+                        <span class="choice-label text-slate-700">Pilihan B</span>
+                    </button>
+                    <button id="choice-btn-2" class="choice-btn group bg-white hover:bg-indigo-50 border-2 border-indigo-100 p-3.5 rounded-xl text-left font-semibold transition flex items-center space-x-3 shadow-sm cursor-pointer w-full text-sm md:text-base">
+                        <span class="w-7 h-7 flex items-center justify-center bg-indigo-100 group-hover:bg-indigo-600 group-hover:text-white rounded-lg font-title font-bold text-indigo-900 transition shrink-0">C</span>
+                        <span class="choice-label text-slate-700">Pilihan C</span>
+                    </button>
+                    <button id="choice-btn-3" class="choice-btn group bg-white hover:bg-indigo-50 border-2 border-indigo-100 p-3.5 rounded-xl text-left font-semibold transition flex items-center space-x-3 shadow-sm cursor-pointer w-full text-sm md:text-base">
+                        <span class="w-7 h-7 flex items-center justify-center bg-indigo-100 group-hover:bg-indigo-600 group-hover:text-white rounded-lg font-title font-bold text-indigo-900 transition shrink-0">D</span>
+                        <span class="choice-label text-slate-700">Pilihan D</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+
+        <div id="screen-end" class="flex flex-col items-center justify-center my-auto space-y-5 text-center hidden">
+            <div class="space-y-1">
+                <span class="text-4xl animate-bounce block">🏆</span>
+                <h1 class="text-3xl md:text-4xl text-indigo-950 font-extrabold font-title">Sesi Permainan Selesai!</h1>
+                <p class="text-gray-500 font-medium text-xs md:text-sm">Berikut adalah rumusan penguasaan seni dan analisis prestasi berkuasa AI anda.</p>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 w-full max-w-2xl">
+                <div class="bg-white p-3 rounded-xl border border-indigo-100 shadow-sm">
+                    <span class="text-[10px] font-bold text-gray-400 block uppercase">Skor Akhir</span>
+                    <span id="end-score-val" class="text-xl md:text-2xl font-black text-indigo-950 font-title">0</span>
+                </div>
+                <div class="bg-white p-3 rounded-xl border border-indigo-100 shadow-sm">
+                    <span class="text-[10px] font-bold text-gray-400 block uppercase">Ketepatan Purata</span>
+                    <span id="end-accuracy-val" class="text-xl md:text-2xl font-black text-emerald-600 font-title">0%</span>
+                </div>
+                <div class="bg-white p-3 rounded-xl border border-indigo-100 shadow-sm">
+                    <span class="text-[10px] font-bold text-gray-400 block uppercase">Betul / Salah</span>
+                    <span id="end-ratio-val" class="text-xs md:text-sm font-black text-slate-700 font-title mt-1 block">0 / 0</span>
+                </div>
+                <div class="bg-white p-3 rounded-xl border border-indigo-100 shadow-sm">
+                    <span class="text-[10px] font-bold text-gray-400 block uppercase">Kombo Maksima</span>
+                    <span id="end-streak-val" class="text-xl md:text-2xl font-black text-pink-600 font-title">x0</span>
+                </div>
+            </div>
+
+            <div class="bg-white border-2 border-indigo-100 rounded-2xl p-5 max-w-2xl text-left shadow-sm w-full space-y-3">
+                <h3 class="text-indigo-950 font-title font-bold text-base md:text-lg flex items-center gap-2 border-b border-slate-100 pb-1.5">🤖 Laporan Pentaksiran Pintar AI:</h3>
+                
+                <div class="text-slate-700 text-xs md:text-sm space-y-2.5 font-medium">
+                    <p id="ai-text-feedback" class="italic leading-relaxed">Menjana rumusan maklum balas pembelajaran...</p>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                        <div class="bg-emerald-50 p-2.5 rounded-xl border border-emerald-100">
+                            <span class="font-bold text-emerald-900 block text-xs">💪 Topik Paling Dikuasai:</span>
+                            <span id="ai-strongest-topic" class="text-emerald-700 font-bold text-sm">-</span>
+                        </div>
+                        <div class="bg-red-50 p-2.5 rounded-xl border border-red-100">
+                            <span class="font-bold text-red-800 block text-xs">⚠️ Topik Perlu Pembaikan:</span>
+                            <span id="ai-weakest-topic" class="text-red-700 font-bold text-sm">-</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-indigo-50 p-2.5 rounded-xl border border-indigo-100">
+                        <span class="font-bold text-indigo-900 block text-xs">💡 Cadangan Pelan Tindakan Ulang Kaji AI:</span>
+                        <p id="ai-action-plan" class="text-indigo-950 text-xs mt-0.5 leading-relaxed">-</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-1.5 w-full max-w-2xl">
+                <span class="text-xs font-bold text-slate-500 uppercase block">Lencana Pencapaian Diperolehi:</span>
+                <div id="end-badges-box" class="flex flex-wrap justify-center gap-2">
+                    </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3">
+                <button id="btn-restart-game" class="bg-gradient-to-r from-indigo-600 to-indigo-800 hover:from-indigo-700 hover:to-indigo-900 text-white font-title text-sm md:text-base px-8 py-2.5 rounded-xl shadow-md transition cursor-pointer">Main Semula 🔄</button>
+                <button id="btn-reinit-camera" class="bg-slate-800 hover:bg-slate-900 text-white font-title text-sm md:text-base px-8 py-2.5 rounded-xl shadow-md transition cursor-pointer">Uji Semula Kamera 📷</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ================= BANK DATA SOALAN: 50 SOALAN MULTIPLE-CHOICE UNSUR SENI VISUAL =================
+        const rawQuestionBank = [
+            // Kategori: Garisan (1-9)
+            { question: "Apakah jenis garisan yang paling berkesan untuk melambangkan kestabilan, keteguhan dan ketinggian?", options: ["Garisan Menyilang", "Garisan Tegak", "Garisan Melengkung", "Garisan Putus-putus"], answer: 1, category: "Garisan" },
+            { question: "Kesan jalinan dan struktur ton ton rupa pada permukaan lukisan 2D boleh dicipta melalui gubahan garisan teknik...", options: ["Teknik Sfumato", "Teknik Guntingan", "Teknik Silang Pangkah (Cross-hatching)", "Teknik Kolaj basah"], answer: 2, category: "Garisan" },
+            { question: "Garisan berlingkar atau berpusing kebiasaannya digunakan oleh pelukis untuk melambangkan emosi atau kesan...", options: ["Ketenangan air", "Kekacauan, pusingan tenaga atau taufan", "Kestabilan bangunan", "Kejadian struktur batu konkrit"], answer: 1, category: "Garisan" },
+            { question: "Apakah kesan visual utama yang dihasilkan apabila susunan garisan halus diletakkan sangat rapat antara satu sama lain?", options: ["Kesan ton warna menjadi lebih gelap", "Kesan warna primer", "Kesan rupa geometri dinamik", "Kesan ruang nyata fizikal"], answer: 0, category: "Garisan" },
+            { question: "Manakah corak garisan di alam semula jadi berikut yang berfungsi sebagai penyamaran (camouflage) keselamatan?", options: ["Garisan lingkaran pada siput", "Garisan belang pada badan harimau", "Garisan urat pada sehelai daun", "Garisan lurus pokok buluh"], answer: 1, category: "Garisan" },
+            { question: "Garisan pancaran yang keluar dari satu pusat titik fokus sering diaplikasikan untuk menghasilkan ilusi...", options: ["Kelembutan kain", "Pergerakan memancar, tenaga atau kepantasan", "Kekerasan batu arca", "Ruang datar negatif"], answer: 1, category: "Garisan" },
+            { question: "Apabila sebatang garisan tebal dilukis beralun dan lembut, ia memberikan persepsi visual yang bercirikan...", options: ["Kekasaran dan kemarahan", "Kelemahlembutan, ketenangan atau pergerakan air", "Kestabilan tiang konkrit", "Kesan putus harapan"], answer: 1, category: "Garisan" },
+            { question: "Dalam karya lukisan teknikal perspektif, garisan nipis putus-putus biasanya digunakan bagi mewakili...", options: ["Garisan sempadan luar objek", "Garisan struktur terlindung atau tidak kelihatan langsung", "Kesan pencahayaan matahari", "Jalinan kasar kayu"], answer: 1, category: "Garisan" },
+
+            // Kategori: Rupa (9-17)
+            { question: "Apakah definasi asas bagi unsur Rupa dalam konteks struktur elemen seni visual?", options: ["Kawasan kosong tiga dimensi berisipadu", "Pertemuan antara hujung garisan dengan titik permulaannya", "Kesan permukaan kasar sesuatu bahan seni", "Campuran warna asas primer"], answer: 1, category: "Rupa" },
+            { question: "Manakah bentuk objek harian berikut yang mempunyai klasifikasi asas kategori Rupa Geometri?", options: ["Rupa daun pokok bunga", "Rupa kepingan kad berbentuk segi tiga tepat", "Rupa titisan air hujan", "Rupa awan di langit"], answer: 1, category: "Rupa" },
+            { question: "Rupa organik didefinisikan sebagai rupa bebas yang tidak mempunyai sempadan sudut tepat. Contohnya ialah...", options: ["Rupa kotak kasut", "Rupa bulatan syiling", "Rupa kelopak bunga orkid", "Rupa piramid Mesir"], answer: 2, category: "Rupa" },
+            { question: "Apakah yang dimaksudkan dengan konsep istilah 'Rupa Negatif' dalam bidang reka bentuk grafik?", options: ["Rupa yang diletakkan secara terbalik", "Kawasan ruang kosong di sekeliling kedudukan sesuatu rupa positif", "Rupa yang menggunakan warna gelap sahaja", "Rupa objek yang cacat rekaannya"], answer: 1, category: "Rupa" },
+            { question: "Apabila dua rupa bulat disusun secara bertindih di atas kertas, ia akan mewujudkan...", options: ["Struktur bentuk konkrit", "Satu rupa baharu di kawasan pertindihan serta kesan ruang", "Warna tertier sekunder", "Jalinan tampak timbul"], answer: 1, category: "Rupa" },
+            { question: "Teknik tipografi dalam rekaan grafik menggunakan gubahan unsur rupa jenis...", options: ["Rupa organik tumbuhan", "Rupa simbol dan rupa huruf (muka taip)", "Rupa abstrak tidak bermakna", "Rupa bentuk konkrit 3D"], answer: 1, category: "Rupa" },
+            { question: "Rupa yang mempunyai kesan imej bayang-bayang satu warna hitam penuh dinamakan sebagai rupa...", options: ["Rupa Siluet (Silhouette)", "Rupa Geometri abstrak", "Rupa Negatif tulen", "Rupa Perspektif warna"], answer: 0, category: "Rupa" },
+            { question: "Pengulangan susunan rupa yang sama secara harmoni dan bersiri akan menghasilkan elemen...", options: ["Bentuk sfera konkrit", "Corak (Pattern) dan ritma", "Ruang dalam perspektif atmosfera", "Jalinan sentuh kasar"], answer: 1, category: "Rupa" },
+
+            // Kategori: Bentuk (17-25)
+            { question: "Apakah perbezaan paling utama dan ketara antara Unsur Rupa dengan Unsur Bentuk?", options: ["Rupa mempunyai warna terang, bentuk tiada warna", "Rupa bersifat 2D (tiada isipadu), manakala Bentuk bersifat 3D (mempunyai isipadu)", "Bentuk hanya boleh dihasilkan menggunakan tanah liat sahaja", "Rupa sentiasa lebih besar berbanding struktur bentuk"], answer: 1, category: "Bentuk" },
+            { question: "Manakah contoh hasil karya seni visual berikut yang diklasifikasikan sebagai Bentuk Konkrit?", options: ["Foto pemandangan gunung", "Arca ukiran batu arca", "Lukisan buah epal di atas kanvas", "Poster iklan korporat digital"], answer: 1, category: "Bentuk" },
+            { question: "Bagaimanakah seseorang pelukis catan boleh menjelmakan Kesan Bentuk Ilusi pada permukaan lukisan dua dimensi?", options: ["Menggunakan kertas lukisan yang sangat tebal", "Melalui aplikasi manipulasi ton warna, pencahayaan dan bayang-bayang", "Melukis rupa geometri berskala besar sahaja", "Menggunakan garisan putus-putus melingkar"], answer: 1, category: "Bentuk" },
+            { question: "Sebuah kotak kasut tergolong dalam kumpulan kategori geometri struktur bentuk...", options: ["Bentuk Kon", "Bentuk Kuboid", "Bentuk Silinder", "Bentuk Sfera"], answer: 1, category: "Bentuk" },
+            { question: "Apakah jenis bentuk yang mempunyai sifat boleh disentuh, dilihat, dan dirasai dari pelbagai sudut ruang fizikal?", options: ["Bentuk Ilusi visual", "Bentuk Konkrit (Nyata)", "Bentuk Garisan abstrak", "Bentuk Rupa organik"], answer: 1, category: "Bentuk" },
+            { question: "Apabila sebuah bentuk silinder dilukis tanpa dimasukkan sebarang ton cahaya, ia akan kelihatan seperti rupa...", options: ["Bulatan", "Segi empat tepat", "Segi tiga sama", "Sfera rata"], answer: 1, category: "Bentuk" },
+            { question: "Karya seni arca 'mobiles' yang boleh bergerak-gerak apabila ditiup angin mengeksploitasi aspek bentuk...", options: ["Bentuk tegar pasif", "Bentuk ilusi warna", "Bentuk kinetik / dinamik", "Bentuk konkrit statik"], answer: 2, category: "Bentuk" },
+            { question: "Dalam seni kraf tradisional, anyaman bakul buluh menghasilkan produk berbentuk...", options: ["Bentuk Ilusi lukisan", "Bentuk Konkrit berongga", "Rupa organik rata", "Ruang terbuka ilusi"], answer: 1, category: "Bentuk" },
+
+            // Kategori: Jalinan (25-33)
+            { question: "Apakah jenis jalinan yang terdapat pada permukaan luar sebiji buah nanas atau durian?", options: ["Jalinan Tampak", "Jalinan Sentuh", "Jalinan Ilusi", "Jalinan Warna"], answer: 1, category: "Jalinan" },
+            { question: "Lukisan corak kulit ular atau harimau di atas sehelai kertas lukisan mempunyai jenis jalinan...", options: ["Jalinan Sentuh konkrit", "Jalinan Tampak (Kesan Ilusi)", "Jalinan Timbul fizikal", "Jalinan Mekanikal kasar"], answer: 1, category: "Jalinan" },
+            { question: "Apakah nama teknik memindahkan jalinan sentuh ke atas permukaan kertas dengan menggunakan pensel atau krayon?", options: ["Teknik Catan minyak", "Teknik Gosokan (Frottage)", "Teknik Gurisan lurus", "Teknik Kolaj fabrik"], answer: 1, category: "Jalinan" },
+            { question: "Apakah tujuan utama penciptaan jalinan kasar pada bahagian tapak kasut sukan?", options: ["Menambahkan nilai estetika rupa", "Memberikan kesan cengkam (fungsi keselamatan) agar tidak tergelincir", "Mengurangkan kos berat bahan", "Menukarkan bentuk tapak kasut"], answer: 1, category: "Jalinan" },
+            { question: "Teknik catan tebal 'Impasto' menggunakan media cat minyak bertujuan untuk menghasilkan kesan...", options: ["Jalinan tampak yang sangat licin", "Jalinan sentuh nyata pada permukaan kanvas catan", "Ruang dalam titik lenyap", "Rupa geometri tulen"], answer: 1, category: "Jalinan" },
+            { question: "Objek harian seperti cermin tingkap kaca dan permukaan lantai marmar mempunyai sifat jalinan sentuh...", options: ["Kasar dan berduri", "Licin dan rata", "Kesat dan berbulu", "Timbul dan tajam"], answer: 1, category: "Jalinan" },
+            { question: "Manakah antara berikut teknik gubahan seni yang TIDAK menghasilkan jalinan sentuh pada produk akhir?", options: ["Teknik Ukiran kayu tradisional", "Teknik Lukisan pensel di kertas lukisan biasa", "Teknik Tembikar tanah liat", "Teknik Tenunan kain songket"], answer: 1, category: "Jalinan" },
+            { question: "Jalinan tampak pada karya lukisan 2D berfungsi memberikan dimensi estetik serta membantu penjelmaan unsur...", options: ["Warna tertier asli", "Bentuk ilusi dan struktur kedalaman", "Kawasan ruang konkrit", "Rupa organik dinamik"], answer: 1, category: "Jalinan" },
+
+            // Kategori: Ruang (33-41)
+            { question: "Ruang yang terdapat di dalam kawasan kosong sebuah bilik atau di antara tiang bangunan dinamakan sebagai...", options: ["Ruang Ilusi", "Ruang Fizikal / Ruang Nyata", "Ruang Negatif lukisan", "Ruang Perspektif warna"], answer: 1, category: "Ruang" },
+            { question: "Dalam lukisan teknik perspektif, semua garisan unjuran grid akan bertemu pada satu titik fokus utama yang dipanggil...", options: ["Titik Sempadan", "Titik Lenyap (Vanishing Point)", "Titik Horizon pusat", "Titik Aliran garisan"], answer: 1, category: "Ruang" },
+            { question: "Objek yang diletakkan di bahagian latar hadapan (foreground) dalam susunan landskap lukisan akan kelihatan...", options: ["Lebih kecil dan pudar warnanya", "Lebih besar, jelas, tajam dan terperinci", "Sama saiz dengan latar belakang", "Berwarna kelabu kabur"], answer: 1, category: "Ruang" },
+            { question: "Konsep 'Ruang Cetek' dalam konteks gubahan seni visual merujuk kepada situasi di mana...", options: ["Ruang kedalaman tidak terbatas", "Kawasan objek yang terhad seperti karya catan semi-abstrak atau lukisan potret", "Ruang luar bangunan tinggi", "Ruang kosong arca berongga"], answer: 1, category: "Ruang" },
+            { question: "Apabila warna objek kelihatan semakin pudar dan biru kelabu di kawasan latar belakang bukit, ia melibatkan unsur...", options: ["Perspektif Garisan struktur", "Perspektif Atmosfera / Perspektif Warna", "Ruang Nyata fizikal", "Jalinan sentuh kasar"], answer: 1, category: "Ruang" },
+            { question: "Apakah yang dimaksudkan dengan istilah 'Ruang Terbuka' dalam aspek reka bentuk seni persekitaran (landskap)?", options: ["Kawasan bilik tertutup rapat", "Kawasan lapang yang luas seperti padang bola atau taman bunga", "Ruang dalam almari pakaian", "Kawasan bawah jambatan"], answer: 1, category: "Ruang" },
+            { question: "Mengapakah aplikasi saiz relatif objek sangat penting semasa melukis pemandangan alam semula jadi?", options: ["Untuk mengubah jalinan tampak", "Untuk mewujudkan ilusi jarak kedalaman ruang yang realistik", "Untuk mencampur warna penggenap", "Untuk menukarkan bentuk objek"], answer: 1, category: "Ruang" },
+            { question: "Ruang dalam karya seni grafik poster dua dimensi sentiasa diklasifikasikan sebagai jenis...", options: ["Ruang Nyata", "Ruang Ilusi (Ruang Tampak)", "Ruang Fizikal konkrit", "Ruang Dinamik terbuka"], answer: 1, category: "Ruang" },
+
+            // Kategori: Warna (41-50)
+            { question: "Manakah susunan kombinasi warna di bawah yang merupakan kumpulan Warna Primer (Warna Asas)?", options: ["Hijau, Jingga, Ungu", "Merah, Biru, Kuning", "Kuning, Hijau, Sian", "Hitam, Putih, Kelabu"], answer: 1, category: "Warna" },
+            { question: "Apakah warna sekunder yang terhasil sekiranya kita membuat campuran seimbang warna primer Merah bersama Kuning?", options: ["Warna Ungu", "Warna Jingga", "Warna Hijau", "Warna Coklat"], answer: 1, category: "Warna" },
+            { question: "Warna yang kedudukannya terletak bertentangan sepenuhnya di dalam susunan Roda Warna dikenali sebagai warna...", options: ["Warna Harmoni / Analogus", "Warna Penggenap (Komplementari)", "Warna Monokromatik ton", "Warna Tertier asli"], answer: 1, category: "Warna" },
+            { question: "Gubahan karya seni catan yang menggunakan variasi nilai ton (terang ke gelap) satu warna sahaja dinamakan...", options: ["Gubahan Polikromatik", "Gubahan Monokromatik", "Gubahan Warna Analogus", "Gubahan Skema Tertier"], answer: 1, category: "Warna" },
+            { question: "Manakah pilihan kumpulan skema warna berikut yang tergolong dalam kategori Suhu Warna Sejuk?", options: ["Merah, Jingga, Kuning", "Biru, Hijau, Ungu", "Coklat, Merah, Jambu", "Hitam, Emas, Kuning Tua"], answer: 1, category: "Warna" },
+            { question: "Campuran seimbang antara satu warna primer bersama satu warna sekunder yang bersebelahan dengannya menghasilkan...", options: ["Warna Kuaterner", "Warna Tertier", "Warna Neutral", "Warna Monokrom"], answer: 1, category: "Warna" },
+            { question: "Warna putih, hitam dan kelabu digunakan untuk menukar nilai ton warna. Kumpulan ini dipanggil warna...", options: ["Warna Primer dominan", "Warna Neutral", "Warna Penggenap", "Warna Skema Sejuk"], answer: 1, category: "Warna" },
+            { question: "Apakah kesan emosi psikologi yang dipancarkan oleh gubahan warna hangat seperti merah dan jingga?", options: ["Ketenangan, kedamaian dan kesayuan", "Semangat, tenaga, kehangatan atau kemarahan", "Kesejukan dan keheningan malam", "Kecewa dan putus asa"], answer: 1, category: "Warna" },
+            { question: "Warna penggenap yang diletakkan bersebelahan secara terus dalam poster iklan akan menimbulkan kesan...", options: ["Kesan Harmoni lembut", "Kesan Kontra yang sangat kuat dan menonjol", "Kesan Monokromatik pudar", "Kesan Rupa organik pudar"], answer: 1, category: "Warna" },
+            { question: "Kesan 'Tint' bagi sesuatu warna asli (Hue) diperoleh dengan mencampurkan warna asli tersebut bersama...", options: ["Warna Hitam pekat", "Warna Putih", "Warna Kelabu cair", "Warna Penggenap bertentangan"], answer: 1, category: "Warna" }
+        ];
+
+        // ================= NESTED STATE VARIABLES ENGINE PERMAINAN =================
+        let gameQuestions = [];
+        let currentQuestionIdx = 0;
+        let score = 0;
+        let currentStreak = 0;
+        let maxStreak = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+        let currentLevelStr = "Beginner";
+        
+        let timerInterval = null;
+        let timeLeft = 15;
+        
+        // Penjejak Analisis Prestasi Kategori AI
+        let categoryTracker = {
+            "Garisan": { correct: 0, total: 0 },
+            "Rupa": { correct: 0, total: 0 },
+            "Bentuk": { correct: 0, total: 0 },
+            "Jalinan": { correct: 0, total: 0 },
+            "Ruang": { correct: 0, total: 0 },
+            "Warna": { correct: 0, total: 0 }
+        };
+
+        // Pembolehubah Pengesanan Kunci Isyarat AI
+        let activeLockChoice = null;
+        let lockStartTimestamp = null;
+        const GESTURE_LOCK_REQUIRED_MS = 2000; // 2 saat pemegangan isyarat kestabilan
+
+        // Pengurusan Tetapan Aksesibiliti UI
+        let isHighContrast = false;
+        let textSizeScale = 1.0; // 1.0 = Normal, 1.2 = Besar
+
+        // ================= AKSES AUDIO SYNTHESIZER: WEB AUDIO API =================
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSynthesizedSound(frequency, type, duration) {
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                
+                oscillator.type = type;
+                oscillator.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+                gainNode.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + duration);
+            } catch (err) { console.log("Audio Error:", err); }
+        }
+
+        const gameAudioSFX = {
+            click: () => playSynthesizedSound(440, 'sine', 0.08),
+            tick: () => playSynthesizedSound(880, 'sine', 0.04),
+            correct: () => {
+                playSynthesizedSound(523.25, 'triangle', 0.1);
+                setTimeout(() => playSynthesizedSound(659.25, 'triangle', 0.15), 80);
+            },
+            wrong: () => playSynthesizedSound(180, 'sawtooth', 0.35),
+            badge: () => {
+                playSynthesizedSound(587.33, 'sine', 0.08);
+                setTimeout(() => playSynthesizedSound(698.46, 'sine', 0.08), 80);
+                setTimeout(() => playSynthesizedSound(880.00, 'sine', 0.2), 160);
+            },
+            complete: () => {
+                playSynthesizedSound(523.25, 'sine', 0.12);
+                setTimeout(() => playSynthesizedSound(659.25, 'sine', 0.12), 100);
+                setTimeout(() => playSynthesizedSound(783.99, 'sine', 0.12), 200);
+                setTimeout(() => playSynthesizedSound(1046.50, 'sine', 0.4), 300);
+            }
+        };
+
+        // ================= ELEMEN CONTEXT UTAMA DOM SELECTION =================
+        const screenStart = document.getElementById('screen-start');
+        const screenGame = document.getElementById('screen-game');
+        const screenEnd = document.getElementById('screen-end');
+        const webcamElement = document.getElementById('webcam-el');
+        const cameraCanvas = document.getElementById('camera-canvas');
+        const canvasCtx = cameraCanvas.getContext('2d');
+        const cameraFallbackMsg = document.getElementById('camera-fallback-msg');
+
+        // ================= KAWALAN AKSESIBILITI & INDIKATOR MOD KUALITI =================
+        document.getElementById('btn-contrast').addEventListener('click', () => {
+            gameAudioSFX.click();
+            isHighContrast = !isHighContrast;
+            if (isHighContrast) {
+                document.body.classList.add('high-contrast');
+            } else {
+                document.body.classList.remove('high-contrast');
+            }
+        });
+
+        document.getElementById('btn-text-size').addEventListener('click', () => {
+            gameAudioSFX.click();
+            const card = document.getElementById('main-card');
+            if (textSizeScale === 1.0) {
+                textSizeScale = 1.15;
+                card.style.transform = "scale(1.02)";
+                document.getElementById('ui-question-text').classList.add('text-xl');
+            } else {
+                textSizeScale = 1.0;
+                card.style.transform = "scale(1.0)";
+                document.getElementById('ui-question-text').classList.remove('text-xl');
+            }
+        });
+
+        // Setup Saiz Kanvas Sesuai dengan Aliran Video Asal
+        webcamElement.addEventListener('loadedmetadata', () => {
+            cameraCanvas.width = webcamElement.videoWidth || 640;
+            cameraCanvas.height = webcamElement.videoHeight || 480;
+        });
+
+        // ================= LOGIK KLASIFIKASI PARSING JARI (AI ALGORITHM) =================
+        function evaluateHandLandmarksToChoice(landmarks) {
+            // Pengiraan status ekstensi 4 jari (Indeks Landmark: Telunjuk[8], Tengah[12], Manis[16], Kelingking[20])
+            // Dibandingkan koordinat Y hujung jari dengan koordinat sendi buku jari PIP/MCP di bawahnya.
+            const isIndexExtended = landmarks[8].y < landmarks[6].y;
+            const isMiddleExtended = landmarks[12].y < landmarks[10].y;
+            const isRingExtended = landmarks[16].y < landmarks[14].y;
+            const isPinkyExtended = landmarks[20].y < landmarks[18].y;
+
+            // Memetakan struktur isyarat jari mengikut kehendak pemetaan soalan game (Mengabaikan Ibu Jari)
+            if (isIndexExtended && !isMiddleExtended && !isRingExtended && !isPinkyExtended) return { count: 1, label: "A", idx: 0 };
+            if (isIndexExtended && isMiddleExtended && !isRingExtended && !isPinkyExtended) return { count: 2, label: "B", idx: 1 };
+            if (isIndexExtended && isMiddleExtended && isRingExtended && !isPinkyExtended) return { count: 3, label: "C", idx: 2 };
+            if (isIndexExtended && isMiddleExtended && isRingExtended && isPinkyExtended) return { count: 4, label: "D", idx: 3 };
+
+            return null; // Isyarat tidak valid atau tiada jari diangkat
+        }
+
+        // ================= KENDALIAN PEMASA LOCK COUNTDOWN JAWAPAN (2 SAAT) =================
+        function processGestureLockingMechanism(detectedChoiceLabel, choiceIdx) {
+            const overlay = document.getElementById('lock-countdown-overlay');
+            const currentChoiceTxt = document.getElementById('lock-current-choice');
+            const timerText = document.getElementById('lock-timer-text');
+            const progressRing = document.getElementById('lock-progress-ring');
+
+            if (activeLockChoice !== detectedChoiceLabel) {
+                activeLockChoice = detectedChoiceLabel;
+                lockStartTimestamp = Date.now();
+                overlay.classList.remove('hidden');
+                currentChoiceTxt.innerText = detectedChoiceLabel;
+            }
+
+            const durationElapsed = Date.now() - lockStartTimestamp;
+            const timeRemainingSeconds = Math.max(0, (GESTURE_LOCK_REQUIRED_MS - durationElapsed) / 1000);
+            timerText.innerText = timeRemainingSeconds.toFixed(1);
+
+            // Pengiraan visual perimeter bulatan stroke SVG ring (Radius 16 -> 2 * PI * 16 = 100.53)
+            const ringOffset = (timeRemainingSeconds / 2.0) * 100.53;
+            progressRing.style.strokeDashoffset = ringOffset;
+
+            // Jika isyarat tangan stabil bertahan sehingga genap 2 saat (2000 milisaat)
+            if (durationElapsed >= GESTURE_LOCK_REQUIRED_MS) {
+                clearGestureLockOverlay();
+                triggerAnswerSubmission(choiceIdx);
+            }
+        }
+
+        function clearGestureLockOverlay() {
+            activeLockChoice = null;
+            lockStartTimestamp = null;
+            document.getElementById('lock-countdown-overlay').classList.add('hidden');
+        }
+
+        // ================= CALLBACK PEMPROSESAN CORE MEDIAPIPE HANDS REALTIME =================
+        function onMediaPipeHandsResults(results) {
+            canvasCtx.save();
+            canvasCtx.clearRect(0, 0, cameraCanvas.width, cameraCanvas.height);
+            
+            // Lukis bingkai tangkapan video mentah kamera
+            canvasCtx.drawImage(results.image, 0, 0, cameraCanvas.width, cameraCanvas.height);
+
+            let statusText = "MENCARI TANGAN...";
+            let confidencePercentage = "0%";
+
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                const handLandmarks = results.multiHandLandmarks[0];
+                const alignmentScore = results.multiHandedness[0].score;
+                confidencePercentage = Math.round(alignmentScore * 100) + "%";
+
+                // Lukis Garisan Titik Kerangka Landmark Tangan AI
+                renderVisualHandSkeleton(handLandmarks);
+
+                // Analisis Klasifikasi Angka Jari Diangkat
+                const validGesture = evaluateHandLandmarksToChoice(handLandmarks);
+                
+                if (validGesture) {
+                    statusText = `Dikesan: Pilihan ${validGesture.label} (${validGesture.count} Jari)`;
+                    
+                    // Laksanakan pemasa kunci jika fasa permainan sedang aktif berjalan
+                    if (!screenGame.classList.contains('hidden') && timerInterval) {
+                        processGestureLockingMechanism(validGesture.label, validGesture.idx);
+                    }
+                } else {
+                    statusText = "ISYARAT TIDAK VALID";
+                    clearGestureLockOverlay();
+                }
+            } else {
+                clearGestureLockOverlay();
+            }
+
+            // Kemas kini komponen teks status antaramuka AI
+            document.getElementById('ui-gesture-detected').innerText = statusText;
+            document.getElementById('ui-gesture-confidence').innerText = confidencePercentage;
+            canvasCtx.restore();
+        }
+
+        function renderVisualHandSkeleton(landmarks) {
+            canvasCtx.fillStyle = "#ec4899"; // Merah jambu untuk titik nod sendi
+            canvasCtx.strokeStyle = "#4f46e5"; // Indigo untuk garis penghubung tulang
+            canvasCtx.lineWidth = 4;
+
+            // Struktur indeks rantaian koordinat sambungan anatomi tangan MediaPipe
+            const jointConnections = [
+                [0,1],[1,2],[2,3],[3,4],
+                [0,5],[5,6],[6,7],[7,8],
+                [5,9],[9,10],[10,11],[11,12],
+                [9,13],[13,14],[14,15],[15,16],
+                [13,17],[17,18],[18,19],[19,20],[0,17]
+            ];
+
+            jointConnections.forEach(([origin, destination]) => {
+                canvasCtx.beginPath();
+                canvasCtx.moveTo(landmarks[origin].x * cameraCanvas.width, landmarks[origin].y * cameraCanvas.height);
+                canvasCtx.lineTo(landmarks[destination].x * cameraCanvas.width, landmarks[destination].y * cameraCanvas.height);
+                canvasCtx.stroke();
+            });
+
+            for (let i = 0; i < landmarks.length; i++) {
+                canvasCtx.beginPath();
+                canvasCtx.arc(landmarks[i].x * cameraCanvas.width, landmarks[i].y * cameraCanvas.height, 5.5, 0, 2 * Math.PI);
+                canvasCtx.fill();
+            }
+        }
+
+        // ================= KAWALAN UTAMA PENGURUSAN ENGINE GAMEPLAY =================
+        function initiateGameSetup(startIndexOffset) {
+            score = 0;
+            currentStreak = 0;
+            maxStreak = 0;
+            correctCount = 0;
+            wrongCount = 0;
+            currentQuestionIdx = 0;
+
+            // Reset Penjejak Analisis Data Kategori
+            categoryTracker = { "Garisan": { correct: 0, total: 0 }, "Rupa": { correct: 0, total: 0 }, "Bentuk": { correct: 0, total: 0 }, "Jalinan": { correct: 0, total: 0 }, "Ruang": { correct: 0, total: 0 }, "Warna": { correct: 0, total: 0 } };
+
+            // Salon dan rawakkan susunan keseluruhan bank soalan (Fisher-Yates Shuffle)
+            let randomizedPool = [...rawQuestionBank].sort(() => Math.random() - 0.5);
+            
+            // Susun atur pembahagian soalan mengikut blok kumpulan index kesukaran terpilih
+            gameQuestions = randomizedPool.slice(0, 50); // Maksimumkan saiz perlawanan sehingga 50 soalan penuh
+
+            // Lompat terus ke soalan yang sepadan dengan selector mula jika dikehendaki pengguna
+            currentQuestionIdx = parseInt(startIndexOffset);
+
+            refreshLiveScoreboardUI();
+            displayQuestionData();
+        }
+
+        function displayQuestionData() {
+            if (currentQuestionIdx >= gameQuestions.length) {
+                executeGameOverSequence();
+                return;
+            }
+
+            // Kemas kini Teks Tahap Berdasarkan Tangga Index Soalan Aktif (1-15: Beginner, 16-35: Intermediate, 36-50: Advanced)
+            const humanNumberedIdx = currentQuestionIdx + 1;
+            if (humanNumberedIdx <= 15) {
+                currentLevelStr = "Beginner";
+            } else if (humanNumberedIdx <= 35) {
+                currentLevelStr = "Intermediate";
+            } else {
+                currentLevelStr = "Advanced";
+            }
+
+            // Set semula status pemasa masa soalan
+            timeLeft = 15;
+            document.getElementById('ui-timer-text').innerText = timeLeft;
+            document.getElementById('ui-timer-ring').style.strokeDashoffset = 0;
+
+            // Lancarkan Kitaran Pemasa Turun 15 Saat Soalan
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('ui-timer-text').innerText = timeLeft;
+                
+                // Animasi visual perimeter ring detik masa (Radius 28 -> Perimeter = 2 * PI * 28 = 175.93)
+                const elapsedRingOffset = ((15 - timeLeft) / 15) * 175.93;
+                document.getElementById('ui-timer-ring').style.strokeDashoffset = elapsedRingOffset;
+
+                if (timeLeft <= 4) {
+                    gameAudioSFX.tick();
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    evaluateAnswerSubmission(null, false); // Dikira Gagal/Salah kerana kehabisan had masa
+                }
+            }, 1000);
+
+            // Ambil data soalan aktif
+            const activeQuestionObj = gameQuestions[currentQuestionIdx];
+            document.getElementById('ui-question-idx').innerText = `Soalan ${humanNumberedIdx}/${gameQuestions.length}`;
+            document.getElementById('ui-question-cat').innerText = `Kategori: ${activeQuestionObj.category}`;
+            document.getElementById('ui-question-text').innerText = activeQuestionObj.question;
+
+            // Suntung teks jawapan ke 4 komponen butang pilihan antaramuka
+            for (let i = 0; i < 4; i++) {
+                const choiceBtn = document.getElementById(`choice-btn-${i}`);
+                choiceBtn.querySelector('.choice-label').innerText = activeQuestionObj.options[i];
+                
+                // Bersihkan kelas pengesahan warna bulat lampau (Kembalikan ke warna neutral asal)
+                choiceBtn.className = "choice-btn group bg-white hover:bg-indigo-50 border-2 border-indigo-100 p-3.5 rounded-xl text-left font-semibold transition flex items-center space-x-3 shadow-sm cursor-pointer w-full text-sm md:text-base";
+            }
+
+            // Kemas kini bar barisan progres peratusan permainan
+            const totalProgressPercent = (currentQuestionIdx / gameQuestions.length) * 100;
+            document.getElementById('ui-progress-bar').style.width = totalProgressPercent + "%";
+            
+            refreshLiveScoreboardUI();
+        }
+
+        function triggerAnswerSubmission(selectedChoiceIdx) {
+            if (!timerInterval) return; // Sekat kemasukan berganda jika sedang fasa jeda jawapan
+            clearInterval(timerInterval);
+
+            const activeQuestionObj = gameQuestions[currentQuestionIdx];
+            const isAnswerCorrect = (selectedChoiceIdx === activeQuestionObj.answer);
+
+            evaluateAnswerSubmission(selectedChoiceIdx, isAnswerCorrect);
+        }
+
+        function evaluateAnswerSubmission(playerChoiceIdx, isCorrect) {
+            const activeQuestionObj = gameQuestions[currentQuestionIdx];
+            const gameContainerPanel = document.getElementById('main-card');
+
+            // Rekod data ke dalam pembilang analitik kategori seni
+            categoryTracker[activeQuestionObj.category].total++;
+
+            if (isCorrect) {
+                gameAudioSFX.correct();
+                correctCount++;
+                categoryTracker[activeQuestionObj.category].correct++;
+                
+                currentStreak++;
+                if (currentStreak > maxStreak) maxStreak = currentStreak;
+
+                // Gandakan nilai markah bonus jika rantaian kombo dikekalkan tinggi
+                const comboMultiplierMultiplier = currentStreak >= 5 ? 2 : 1;
+                score += 10 * comboMultiplierMultiplier;
+
+                // Maklum balas visual: Pancaran kilatan warna hijau kejayaan
+                gameContainerPanel.classList.add('correct-flash');
+                if (playerChoiceIdx !== null) {
+                    document.getElementById(`choice-btn-${playerChoiceIdx}`).classList.add('bg-emerald-100', 'border-emerald-500', 'text-emerald-900');
+                }
+            } else {
+                gameAudioSFX.wrong();
+                wrongCount++;
+                currentStreak = 0; // Patahkan rantaian mata streak combo
+
+                // Maklum balas visual: Pancaran kilatan warna merah kegagalan
+                gameContainerPanel.classList.add('wrong-flash');
+                if (playerChoiceIdx !== null) {
+                    document.getElementById(`choice-btn-${playerChoiceIdx}`).classList.add('bg-red-100', 'border-red-500', 'text-red-900');
+                }
+                // Sentiasa dedahkan jawapan sebenar yang sepatutnya dipilih kepada pelajar untuk rujukan
+                document.getElementById(`choice-btn-${activeQuestionObj.answer}`).classList.add('bg-emerald-50', 'border-emerald-400', 'text-emerald-900', 'animate-pulse');
+            }
+
+            refreshLiveScoreboardUI();
+            
+            // Jeda selama 2.5 saat untuk membolehkan murid membaca jawapan pembetulan sebelum soalan baru dipancarkan
+            timerInterval = null;
+            setTimeout(() => {
+                gameContainerPanel.classList.remove('correct-flash', 'wrong-flash');
+                currentQuestionIdx++;
+                displayQuestionData();
+            }, 2500);
+        }
+
+        function refreshLiveScoreboardUI() {
+            const totalAnsweredSoFar = correctCount + wrongCount;
+            const liveAccuracy = totalAnsweredSoFar > 0 ? Math.round((correctCount / totalAnsweredSoFar) * 100) : 100;
+
+            document.getElementById('stat-score').innerText = score;
+            document.getElementById('stat-level').innerText = currentLevelStr;
+            document.getElementById('stat-accuracy').innerText = liveAccuracy + "%";
+            document.getElementById('stat-streak').innerText = currentStreak >= 5 ? `🔥 x${currentStreak} (X2)` : `🔥 x${currentStreak}`;
+        }
+
+        // ================= PENJANAAN FORMULA PENILAIAN IMPRESI ANALISIS PERIBAHALA AI =================
+        function processAIEnginePerformanceReport() {
+            let totalAnswered = correctCount + wrongCount;
+            const finalAccuracyPercent = totalAnswered > 0 ? Math.round((correctCount / totalAnswered) * 100) : 0;
+
+            document.getElementById('end-score-val').innerText = score;
+            document.getElementById('end-accuracy-val').innerText = finalAccuracyPercent + "%";
+            document.getElementById('end-ratio-val').innerText = `${correctCount} Betul / ${wrongCount} Salah`;
+            document.getElementById('end-streak-val').innerText = `x${maxStreak}`;
+
+            // Jejak skor peratusan bagi setiap satu daripada 6 unsur seni visual
+            let strongestCategoryStr = "Tiada";
+            let weakestCategoryStr = "Tiada";
+            let highestRate = -1;
+            let lowestRate = 2;
+
+            for (const catKey in categoryTracker) {
+                const data = categoryTracker[catKey];
+                if (data.total > 0) {
+                    const rate = data.correct / data.total;
+                    if (rate > highestRate) {
+                        highestRate = rate;
+                        strongestCategoryStr = catKey;
+                    }
+                    if (rate < lowestRate) {
+                        lowestRate = rate;
+                        weakestCategoryStr = catKey;
+                    }
+                }
+            }
+
+            // Tangani pengecualian kes jika markah jawapan adalah sempurna bersih
+            if (finalAccuracyPercent === 100) {
+                weakestCategoryStr = "Tiada (Syabas!)";
+            }
+
+            document.getElementById('ai-strongest-topic').innerText = strongestCategoryStr;
+            document.getElementById('ai-weakest-topic').innerText = weakestCategoryStr;
+
+            // Formula teks rumusan ulasan berkuasa algoritma AI
+            let aiPersonalFeedbackString = "";
+            let aiActionPlanString = "";
+
+            if (finalAccuracyPercent >= 85) {
+                aiPersonalFeedbackString = `Analisis kecerdasan buatan mengesahkan anda telah mencapai tahap penguasaan Masteri Seni Visual yang sangat cemerlang. Keupayaan daya diskriminasi visual anda terhadap komponen estetika berada pada aras tertinggi. Anda sangat hebat terutamanya dalam aspek '${strongestCategoryStr}'.`;
+                aiActionPlanString = "Sistem AI mencadangkan anda mula menerokai modul bidang reka bentuk grafik korporat komersial atau pengajian rekaan arca konkrit lanjutan untuk mengembangkan bakat sedia ada.";
+            } else if (finalAccuracyPercent >= 55) {
+                aiPersonalFeedbackString = `Hasil penilaian digital mendapati anda mempunyai tapak kefahaman asas unsur corak seni yang memuaskan dan stabil. Walau bagaimanapun, tumpuan analitikal anda masih goyah pada beberapa sub-topik tertentu, terutamanya domain '${weakestCategoryStr}'.`;
+                aiActionPlanString = "Ambil masa 15 minit untuk melukis lakaran ringkas yang menggabungkan elemen seni lemah anda di atas kertas log lakaran kreatif bagi mengukuhkan memori otot kognitif.";
+            } else {
+                aiPersonalFeedbackString = `Sistem AI mengesan anda mengalami kekeliruan konsep yang agak kritikal dalam pemahaman teks soalan teori Unsur Seni Visual, khasnya melibatkan kategori '${weakestCategoryStr}'. Jangan berputus asa, proses pembelajaran memerlukan latihan berterusan.`;
+                aiActionPlanString = "Buka kembali buku teks Pendidikan Seni Visual komponen Asas Seni Reka. Berikan perhatian intensif kepada bab formula Roda Warna, struktur unjuran Ruang Perspektif, dan perbezaan Jalinan Sentuh lawan Tampak.";
+            }
+
+            document.getElementById('ai-text-feedback').innerText = `"${aiPersonalFeedbackString}"`;
+            document.getElementById('ai-action-plan').innerText = aiActionPlanString;
+
+            // Jana suntikan kotak lencana hadiah pencapaian gamifikasi akhir
+            renderGamificationBadges(finalAccuracyPercent, maxStreak);
+        }
+
+        function renderGamificationBadges(accuracy, maxStreakVal) {
+            const container = document.getElementById('end-badges-box');
+            container.innerHTML = ""; // Kosongkan data lapuk
+
+            const injectBadgeMarkup = (icon, title, colorClass) => {
+                const badgeEl = document.createElement('div');
+                badgeEl.className = `${colorClass} text-white text-xs font-bold px-3 py-2 rounded-xl shadow-sm flex items-center gap-1.5 border border-white/10 animate-fade-in`;
+                badgeEl.innerHTML = `<span>${icon}</span> <span>${title}</span>`;
+                container.appendChild(badgeEl);
+            };
+
+            // Lencana 1: Kejayaan Asas Pertama
+            if (correctCount > 0) {
+                injectBadgeMarkup("🎯", "First Correct Answer", "bg-teal-600");
+            }
+            // Lencana 2: Rantaian Kombo Padu
+            if (maxStreakVal >= 5) {
+                injectBadgeMarkup("🔥", "5 Correct in a Row", "bg-pink-600");
+            }
+            // Lencana 3: Jaguh Garisan Master
+            if (categoryTracker["Garisan"].correct >= 3) {
+                injectBadgeMarkup("📐", "Garisan Master", "bg-indigo-600");
+            }
+            // Lencana 4: Pakar Warna Expert
+            if (categoryTracker["Warna"].correct >= 3) {
+                injectBadgeMarkup("🎨", "Warna Expert", "bg-amber-500");
+            }
+            // Lencana 5: Juara Keseluruhan Agung
+            if (accuracy >= 90) {
+                injectBadgeMarkup("👑", "Unsur Seni Champion", "bg-gradient-to-r from-yellow-500 to-amber-600");
+                gameAudioSFX.badge();
+            }
+        }
+
+        function executeGameOverSequence() {
+            clearInterval(timerInterval);
+            gameAudioSFX.complete();
+            screenGame.classList.add('hidden');
+            screenEnd.classList.remove('hidden');
+            processAIEnginePerformanceReport();
+        }
+
+        // ================= INTERAKSI LISTENERS BUTANG NAVIGASI PERMAINAN =================
+        document.getElementById('btn-game-start').addEventListener('click', () => {
+            gameAudioSFX.click();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const selectedLevelOffset = document.getElementById('select-level-start').value;
+            screenStart.classList.add('hidden');
+            screenGame.classList.remove('hidden');
+            
+            initiateGameSetup(selectedLevelOffset);
+        });
+
+        document.getElementById('btn-restart-game').addEventListener('click', () => {
+            gameAudioSFX.click();
+            screenEnd.classList.add('hidden');
+            screenStart.classList.remove('hidden');
+        });
+
+        document.getElementById('btn-reinit-camera').addEventListener('click', () => {
+            gameAudioSFX.click();
+            location.reload(); // Muat semula dokumen untuk menetapkan semula perkakasan pemprosesan kamera web
+        });
+
+        // Hubungkan interaksi manual klik tetikus butang jawapan (Accessibility Fallback)
+        for (let i = 0; i < 4; i++) {
+            document.getElementById(`choice-btn-${i}`).addEventListener('click', () => {
+                triggerAnswerSubmission(i);
+            });
+        }
+
+        // Hubungkan interaksi papan kekunci fizikal komputer (Accessibility Keyboard Fallback)
+        window.addEventListener('keydown', (event) => {
+            if (screenGame.classList.contains('hidden')) return; // Aktif hanya pada fasa bermain soalan sahaja
+            
+            const capturedKey = event.key.toUpperCase();
+            const keyToIdxMapping = { 'A': 0, 'B': 1, 'C': 2, 'D': 3 };
+
+            if (capturedKey in keyToIdxMapping) {
+                triggerAnswerSubmission(keyToIdxMapping[capturedKey]);
+            }
+        });
+
+        // ================= INISIALISASI KONFIGURASI AI INTERACTIVE DETECTOR (MEDIAPIPE HANDS) =================
+        const handsAIInstance = new Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+
+        handsAIInstance.setOptions({
+            maxNumHands: 1, // Hadkan pengecaman kepada satu tangan sahaja untuk kestabilan prestasi browser
+            modelComplexity: 1,
+            minDetectionConfidence: 0.65,
+            minTrackingConfidence: 0.65
+        });
+
+        handsAIInstance.onResults(onMediaPipeHandsResults);
+
+        // Pasangkan perkakasan kamera web melalui utiliti library camera_utils.js
+        const webCameraInstance = new Camera(webcamElement, {
+            onFrame: async () => {
+                await handsAIInstance.send({ image: webcamElement });
+            },
+            width: 640,
+            height: 480
+        });
+
+        // Lancarkan pengaktifan aliran video streaming kamera
+        webCameraInstance.start().catch((error) => {
+            console.error("Ralat kebenaran capaian perkakasan kamera:", error);
+            // Dedahkan mesej amaran fallback papan kekunci jika kamera tiada/dinafikan akses
+            cameraFallbackMsg.classList.remove('hidden');
+        });
+    </script>
+</body>
+</html>
